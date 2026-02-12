@@ -1,0 +1,13 @@
+flask>=2.0.1
+werkzeug>=2.0.1
+flask-cors>=3.0.10
+torch>=2.0.0
+torchvision>=0.15.0
+opencv-python-headless
+scikit-learn
+numpy
+pandas
+wfdb
+requests
+Pillow>=9.0.0
+python-dotenv>=0.19.0

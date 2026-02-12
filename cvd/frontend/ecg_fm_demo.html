@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ECG-FM CVD Predictor</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 800px;
+            width: 100%;
+        }
+
+        h1 {
+            color: #667eea;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        .upload-section {
+            background: #f8f9fa;
+            border: 2px dashed #667eea;
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            margin-bottom: 30px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .upload-section:hover {
+            background: #f0f1ff;
+            border-color: #764ba2;
+            transform: translateY(-2px);
+        }
+
+        .upload-section.dragover {
+            background: #e8eaff;
+            border-color: #764ba2;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .upload-icon {
+            font-size: 4em;
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+
+        .upload-text {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 50px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-block;
+            margin: 10px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .preview-container {
+            margin: 20px 0;
+            text-align: center;
+            display: none;
+        }
+
+        .preview-container.show {
+            display: block;
+        }
+
+        .preview-image {
+            max-width: 100%;
+            max-height: 300px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .results-container {
+            margin-top: 30px;
+            display: none;
+        }
+
+        .results-container.show {
+            display: block;
+            animation: slideIn 0.5s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+        }
+
+        .diagnosis {
+            font-size: 2em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .confidence {
+            font-size: 1.3em;
+            margin-bottom: 20px;
+        }
+
+        .probabilities {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 20px;
+        }
+
+        .probability-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .probability-label {
+            font-size: 1.1em;
+        }
+
+        .probability-bar {
+            flex: 1;
+            height: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            margin: 0 15px;
+            overflow: hidden;
+        }
+
+        .probability-fill {
+            height: 100%;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 10px;
+            transition: width 1s ease;
+        }
+
+        .probability-value {
+            font-weight: bold;
+            min-width: 60px;
+            text-align: right;
+        }
+
+        .error {
+            background: #ff5252;
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .error.show {
+            display: block;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid rgba(102, 126, 234, 0.3);
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .category-badge {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            margin: 5px;
+            background: rgba(255, 255, 255, 0.2);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🫀 ECG-FM CVD Predictor</h1>
+        <p class="subtitle">AI-powered cardiovascular disease detection using ECG Foundation Model</p>
+
+        <div class="upload-section" id="uploadSection">
+            <div class="upload-icon">📊</div>
+            <div class="upload-text">
+                <p><strong>Drop your ECG image here</strong></p>
+                <p>or click to browse</p>
+                <p style="font-size: 0.9em; margin-top: 10px; color: #999;">
+                    Supported formats: PNG, JPG, JPEG
+                </p>
+            </div>
+            <input type="file" id="fileInput" accept="image/*">
+        </div>
+
+        <div class="preview-container" id="previewContainer">
+            <h3>ECG Image Preview</h3>
+            <img id="previewImage" class="preview-image" src="" alt="ECG Preview">
+        </div>
+
+        <div style="text-align: center;">
+            <button class="btn" id="predictBtn" disabled>🔍 Analyze ECG</button>
+            <button class="btn" id="clearBtn" style="background: #ccc;">🔄 Clear</button>
+        </div>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Analyzing ECG image...</p>
+        </div>
+
+        <div class="error" id="error"></div>
+
+        <div class="results-container" id="resultsContainer">
+            <div class="result-card">
+                <div class="diagnosis" id="diagnosis"></div>
+                <div class="confidence" id="confidence"></div>
+                
+                <div class="probabilities">
+                    <h3 style="margin-bottom: 15px;">📊 Detailed Analysis</h3>
+                    <div id="probabilitiesList"></div>
+                </div>
+            </div>
+
+            <div style="background: #f8f9fa; padding: 20px; border-radius: 10px;">
+                <h3 style="margin-bottom: 15px;">ℹ️ Disease Categories</h3>
+                <div>
+                    <span class="category-badge">Normal - No abnormalities</span>
+                    <span class="category-badge">Myocardial Infarction - Heart attack</span>
+                    <span class="category-badge">Arrhythmia - Irregular rhythm</span>
+                    <span class="category-badge">Conduction Abnormalities - Signal issues</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const uploadSection = document.getElementById('uploadSection');
+        const fileInput = document.getElementById('fileInput');
+        const previewContainer = document.getElementById('previewContainer');
+        const previewImage = document.getElementById('previewImage');
+        const predictBtn = document.getElementById('predictBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const loading = document.getElementById('loading');
+        const error = document.getElementById('error');
+        const resultsContainer = document.getElementById('resultsContainer');
+        const diagnosis = document.getElementById('diagnosis');
+        const confidence = document.getElementById('confidence');
+        const probabilitiesList = document.getElementById('probabilitiesList');
+
+        let selectedFile = null;
+        const API_URL = 'http://localhost:5000';
+
+        // Upload section click
+        uploadSection.addEventListener('click', () => {
+            fileInput.click();
+        });
+
+        // File input change
+        fileInput.addEventListener('change', (e) => {
+            handleFile(e.target.files[0]);
+        });
+
+        // Drag and drop
+        uploadSection.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadSection.classList.add('dragover');
+        });
+
+        uploadSection.addEventListener('dragleave', () => {
+            uploadSection.classList.remove('dragover');
+        });
+
+        uploadSection.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadSection.classList.remove('dragover');
+            handleFile(e.dataTransfer.files[0]);
+        });
+
+        // Handle file selection
+        function handleFile(file) {
+            if (!file || !file.type.startsWith('image/')) {
+                showError('Please select a valid image file');
+                return;
+            }
+
+            selectedFile = file;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                previewImage.src = e.target.result;
+                previewContainer.classList.add('show');
+                predictBtn.disabled = false;
+                resultsContainer.classList.remove('show');
+                error.classList.remove('show');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // Predict button
+        predictBtn.addEventListener('click', async () => {
+            if (!selectedFile) return;
+
+            loading.classList.add('show');
+            error.classList.remove('show');
+            resultsContainer.classList.remove('show');
+            predictBtn.disabled = true;
+
+            try {
+                const formData = new FormData();
+                formData.append('ecgImage', selectedFile);
+
+                const response = await fetch(`${API_URL}/api/predict`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (result.status === 'success') {
+                    displayResults(result);
+                } else {
+                    showError(result.error || 'Prediction failed');
+                }
+            } catch (err) {
+                showError('Failed to connect to server. Make sure the backend is running on port 5000.');
+                console.error(err);
+            } finally {
+                loading.classList.remove('show');
+                predictBtn.disabled = false;
+            }
+        });
+
+        // Clear button
+        clearBtn.addEventListener('click', () => {
+            selectedFile = null;
+            fileInput.value = '';
+            previewContainer.classList.remove('show');
+            resultsContainer.classList.remove('show');
+            error.classList.remove('show');
+            predictBtn.disabled = true;
+        });
+
+        // Display results
+        function displayResults(result) {
+            diagnosis.textContent = `🔬 ${result.diagnosis}`;
+            confidence.textContent = `Confidence: ${(result.confidence * 100).toFixed(1)}%`;
+
+            // Create probability bars
+            probabilitiesList.innerHTML = '';
+            for (const [category, prob] of Object.entries(result.probabilities)) {
+                const item = document.createElement('div');
+                item.className = 'probability-item';
+                item.innerHTML = `
+                    <span class="probability-label">${category}</span>
+                    <div class="probability-bar">
+                        <div class="probability-fill" style="width: ${prob * 100}%"></div>
+                    </div>
+                    <span class="probability-value">${(prob * 100).toFixed(1)}%</span>
+                `;
+                probabilitiesList.appendChild(item);
+            }
+
+            resultsContainer.classList.add('show');
+        }
+
+        // Show error
+        function showError(message) {
+            error.textContent = `❌ ${message}`;
+            error.classList.add('show');
+        }
+
+        // Check server status on load
+        async function checkServer() {
+            try {
+                const response = await fetch(`${API_URL}/api/test`);
+                const data = await response.json();
+                console.log('Server status:', data);
+            } catch (err) {
+                console.warn('Server not available:', err);
+            }
+        }
+
+        checkServer();
+    </script>
+</body>
+</html>
