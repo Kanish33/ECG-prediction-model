@@ -299,7 +299,7 @@ This project is for educational and demonstration purposes.
 
 For issues, questions, or suggestions:
 - Open an issue on GitHub
-- Contact: [Your Contact Information]
+- Contact: kanish33gbps@gmail.com
 
 ---
 
